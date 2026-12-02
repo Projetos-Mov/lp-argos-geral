@@ -1,0 +1,570 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<base href="/proposta/">
+<link rel="icon" href="/favicon.ico">
+<title>Proposta Argos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap">
+<style>
+/* Layout: palco 16:9 fixo (1920x1080) escalado na tela, como um painel de comando do consultório. */
+:root{
+  --bg:#0A0A0A; --bg2:#121212; --panel:rgba(255,255,255,.04); --panel2:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.1); --line2:rgba(255,255,255,.2);
+  --fg:#FAFAFA; --mute:#A6A6A6; --dim:#8A8A8A;
+  --or:#1FEF49; --or2:#1FEF49; --or3:#B9FFC9; --ord:#0B7A24;
+  --f-disp:'Archivo',Arial,sans-serif; --f-body:'IBM Plex Sans',Arial,sans-serif; --f-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);overflow:hidden;-webkit-font-smoothing:antialiased;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.aura{position:fixed;inset:-20%;z-index:0;pointer-events:none;transition:transform 1.6s var(--ease),opacity 1.2s;
+  background:radial-gradient(38% 34% at var(--gx,75%) var(--gy,20%),rgba(106,87,255,.30),transparent 70%),
+             radial-gradient(30% 30% at calc(100% - var(--gx,75%)) calc(100% - var(--gy,20%)),rgba(31,239,73,.10),transparent 70%)}
+.gridbg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:64px 64px;-webkit-mask-image:radial-gradient(80% 70% at 50% 40%,#000,transparent);mask-image:radial-gradient(80% 70% at 50% 40%,#000,transparent)}
+
+#stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;transform-origin:50% 50%;z-index:1}
+.slide{position:absolute;inset:0;padding:150px 128px 128px;visibility:hidden;opacity:0;transition:opacity .7s var(--ease),visibility 0s .7s,filter .7s var(--ease),transform .9s var(--ease);
+  filter:blur(6px);transform:scale(1.015)}
+.slide.on{visibility:visible;opacity:1;filter:none;transform:none;transition:opacity .8s var(--ease),visibility 0s,filter .8s var(--ease),transform 1s var(--ease)}
+.slide.solid{background:linear-gradient(120deg,#6A57FF 0%,#4D8DFF 45%,#1FEF49 100%)}
+
+/* animação de entrada dos elementos */
+[data-a]{opacity:0;transform:translateY(34px);filter:blur(10px);transition:opacity .9s var(--ease),transform 1.1s var(--ease),filter .9s var(--ease);transition-delay:calc(var(--i,0) * 90ms + 180ms)}
+[data-a="left"]{transform:translateX(-50px)}
+[data-a="right"]{transform:translateX(50px)}
+[data-a="scale"]{transform:scale(.92)}
+[data-a="mask"]{transform:none;filter:none;clip-path:inset(0 0 100% 0 round 28px);transition:clip-path 1.3s var(--ease),opacity .4s;transition-delay:calc(var(--i,0) * 90ms + 150ms)}
+.on [data-a]{opacity:1;transform:none;filter:none}
+.on [data-a="mask"]{clip-path:inset(0 0 0 0 round 28px)}
+
+/* HUD */
+.hud{position:absolute;left:128px;right:128px;top:52px;display:flex;align-items:center;justify-content:space-between;z-index:5;pointer-events:none}
+.hud img{height:34px;width:auto}
+.hud .meta{font-family:var(--f-mono);font-size:19px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);display:flex;gap:28px;align-items:center}
+.hud .meta b{color:var(--fg);font-weight:700}
+.hud .live{display:inline-flex;align-items:center;gap:10px;color:var(--or2)}
+.hud .live i{width:9px;height:9px;border-radius:50%;background:var(--or);box-shadow:0 0 0 0 rgba(31,239,73,.6);animation:ping 2s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(31,239,73,.6)}80%,100%{box-shadow:0 0 0 14px rgba(31,239,73,0)}}
+.bar{position:absolute;left:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--or),var(--or2));box-shadow:0 0 18px rgba(31,239,73,.7);transition:width .9s var(--ease);z-index:5}
+.solidmode .hud .meta,.solidmode .hud .meta b{color:#06170B}
+.solidmode .hud .live{color:#06170B}.solidmode .hud .live i{background:#06170B}
+
+/* tipografia */
+.eb{font-family:var(--f-mono);font-size:20px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--or2);display:flex;align-items:center;gap:16px}
+.eb::before{content:"";width:34px;height:2px;background:var(--or)}
+.t1{font-family:var(--f-disp);font-weight:700;font-size:150px;line-height:.95;letter-spacing:-.045em}
+.t2{font-family:var(--f-disp);font-weight:700;font-size:76px;line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+.t3{font-family:var(--f-disp);font-weight:600;font-size:40px;line-height:1.12;letter-spacing:-.02em}
+.lead{font-size:32px;line-height:1.45;color:var(--mute);text-wrap:pretty}
+.lead b{color:var(--fg);font-weight:500}
+.sm{font-size:26px;line-height:1.45;color:var(--mute)}
+.mono{font-family:var(--f-mono);letter-spacing:.06em}
+.hl{background:linear-gradient(100deg,#8C7BFF 0%,#6A57FF 30%,#1FEF49 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.or{color:var(--or2)}
+.col{display:flex;flex-direction:column}
+.row{display:flex}
+
+/* painéis de vidro */
+.glass{background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.025));border:1px solid var(--line);border-radius:28px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 30px 80px -40px rgba(0,0,0,.8);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.tag{white-space:nowrap;font-family:var(--f-mono);font-size:19px;letter-spacing:.1em;text-transform:uppercase;padding:8px 14px;border-radius:999px;border:1px solid var(--line2);color:var(--mute);display:inline-flex;align-items:center;gap:10px;width:fit-content}
+.tag.hot{border-color:rgba(31,239,73,.5);color:var(--or2);background:rgba(31,239,73,.08)}
+
+/* fotos com moldura HUD */
+.ph{position:relative;border-radius:28px;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(7,6,5,.85));pointer-events:none}
+.ph.flat::after{display:none}
+.corners{position:absolute;inset:18px;pointer-events:none;z-index:2;
+  background:linear-gradient(var(--or2),var(--or2)) top left/36px 2px,linear-gradient(var(--or2),var(--or2)) top left/2px 36px,
+  linear-gradient(var(--or2),var(--or2)) top right/36px 2px,linear-gradient(var(--or2),var(--or2)) top right/2px 36px,
+  linear-gradient(var(--or2),var(--or2)) bottom left/36px 2px,linear-gradient(var(--or2),var(--or2)) bottom left/2px 36px,
+  linear-gradient(var(--or2),var(--or2)) bottom right/36px 2px,linear-gradient(var(--or2),var(--or2)) bottom right/2px 36px;background-repeat:no-repeat;opacity:.9}
+.scan{position:absolute;left:0;right:0;height:120px;top:-120px;z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(106,87,255,.18) 70%,rgba(106,87,255,.55) 98%,transparent);mix-blend-mode:screen}
+.on .scan{animation:scan 4.5s 1s var(--ease) infinite}
+@keyframes scan{0%{top:-120px}60%,100%{top:110%}}
+
+/* linha de batimento -> crescimento */
+.ecg{position:absolute;left:0;right:0;pointer-events:none}
+.ecg path{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.on .ecg path.draw{transition:stroke-dashoffset 3.2s cubic-bezier(.45,0,.2,1) .5s;stroke-dashoffset:0}
+.ecg .dot{position:absolute;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--or3);box-shadow:0 0 0 6px rgba(31,239,73,.25),0 0 30px 8px rgba(31,239,73,.8);
+  offset-rotate:0deg;offset-distance:0%;opacity:0}
+.on .ecg .dot{animation:run 3.2s cubic-bezier(.45,0,.2,1) .5s forwards}
+@keyframes run{0%{offset-distance:0%;opacity:1}100%{offset-distance:100%;opacity:1}}
+
+/* cartões de preço */
+.pg{display:grid;grid-template-columns:200px 1fr 1fr;gap:18px 20px;align-items:stretch}
+.pg .hd{font-family:var(--f-mono);font-size:19px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);padding-left:6px}
+.pg .hd.p{color:var(--or2)}
+.pg .lb{display:flex;flex-direction:column;justify-content:center;gap:4px}
+.pg .lb b{font-family:var(--f-disp);font-size:28px;font-weight:600}
+.pg .lb span{font-family:var(--f-mono);font-size:18px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.pc{position:relative;border-radius:22px;padding:24px 30px;display:flex;flex-direction:column;gap:6px;justify-content:center;
+  background:var(--panel);border:1px solid var(--line)}
+.pc .v{font-family:var(--f-disp);font-size:40px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pc .s{font-size:23px;color:var(--mute)}
+.pc.pro{background:linear-gradient(135deg,#1FEF49 0%,#0E2A16 100%);border:0;isolation:isolate}
+.pc.pro .s{color:#C9FFD6}
+.pc.pro::before{content:"";position:absolute;inset:-2px;border-radius:24px;z-index:-1;
+  background:conic-gradient(from var(--ang,0deg),transparent 0 70%,#B9FFC9 80%,#fff 84%,transparent 90%);animation:spin 4s linear infinite;opacity:.9}
+.pc.pro::after{content:"";position:absolute;inset:0;border-radius:22px;z-index:-1;background:linear-gradient(135deg,#1FEF49 0%,#0E2A16 100%)}
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes spin{to{--ang:360deg}}
+.pc.none{background:transparent;border:1px dashed var(--line2)}
+.pc.none .s{color:var(--dim)}
+.items{display:flex;flex-direction:column;gap:13px;padding-top:24px;border-top:1px solid var(--line)}
+.items li{list-style:none;display:flex;gap:16px;align-items:center;font-size:26px;line-height:1.25}
+.items li::before{content:"";flex:none;width:22px;height:22px;border-radius:7px;background:rgba(31,239,73,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FB8B3C' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/16px no-repeat;border:1px solid rgba(31,239,73,.45)}
+.items li.k{color:var(--or2);font-weight:700}
+.items{padding-left:0}
+
+/* tabelas de custo */
+.tb{width:100%;border-collapse:collapse;font-size:27px;font-variant-numeric:tabular-nums}
+.tb td{padding:13px 4px;border-bottom:1px solid var(--line)}
+.tb td:last-child{text-align:right;font-family:var(--f-mono);font-size:25px;color:var(--fg)}
+.tb tr td:first-child{color:var(--mute)}
+.tb tr{opacity:0;transform:translateX(30px);transition:opacity .6s var(--ease),transform .8s var(--ease);transition-delay:calc(var(--r) * 70ms + 400ms)}
+.on .tb tr{opacity:1;transform:none}
+
+/* chat AVP */
+.chat{display:flex;flex-direction:column;gap:14px;font-size:24px;line-height:1.38}
+.chat .m{max-width:82%;padding:14px 18px;border-radius:20px;display:none}
+.chat .m.in{display:block;animation:pop .55s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+.chat .l{align-self:flex-start;background:rgba(255,255,255,.09);border-bottom-left-radius:6px}
+.chat .a{align-self:flex-end;background:linear-gradient(135deg,#1FEF49,#0E2A16);border-bottom-right-radius:6px}
+.chat .typing{align-self:flex-end;display:none;gap:6px;padding:16px 18px;border-radius:20px;background:rgba(31,239,73,.25)}
+.chat .typing.in{display:flex}
+.chat .typing i{width:9px;height:9px;border-radius:50%;background:var(--or3);animation:bl 1s infinite}
+.chat .typing i:nth-child(2){animation-delay:.15s}.chat .typing i:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,100%{opacity:.3}50%{opacity:1}}
+
+/* fluxo do método */
+.flow{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
+.node{position:relative;z-index:1;padding:34px 34px 30px;display:flex;flex-direction:column;gap:12px}
+.node .n{font-family:var(--f-mono);font-size:19px;letter-spacing:.16em;color:var(--or2)}
+.node.end{background:linear-gradient(135deg,#1FEF49,#1FEF49);border:0}
+.node.end .n{color:#C9FFD6}
+.wire{position:absolute;left:6%;right:6%;top:50%;height:2px;z-index:0;background:repeating-linear-gradient(90deg,rgba(106,87,255,.9) 0 14px,transparent 14px 28px);background-size:28px 2px;opacity:.6}
+.on .wire{animation:flow 1s linear infinite}
+@keyframes flow{to{background-position:28px 0}}
+
+/* marquee depoimentos */
+.mq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.mq .trk{display:flex;gap:22px;width:max-content;animation:mq 38s linear infinite}
+.mq img{width:236px;height:510px;object-fit:cover;border-radius:24px;border:1px solid var(--line)}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* controles */
+.ctl{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:10;display:flex;gap:8px;opacity:.35;transition:opacity .3s}
+.ctl:hover,.ctl:focus-within{opacity:1}
+.ctl button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);background:rgba(20,16,13,.75);color:var(--fg);cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(8px)}
+.ctl button:focus-visible{outline:2px solid var(--or2);outline-offset:2px}
+.ctl svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+input.num{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line2);border-radius:18px;color:var(--fg);font-family:var(--f-disp);font-size:52px;font-weight:700;padding:14px 22px;font-variant-numeric:tabular-nums}
+input.num:focus{outline:none;border-color:var(--or2);box-shadow:0 0 0 4px rgba(31,239,73,.25)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  [data-a]{opacity:1;transform:none;filter:none;clip-path:none}
+  .ecg path{stroke-dashoffset:0}.chat .m{display:block}
+}
+
+
+/* fotos dos sócios: mesmo tamanho e enquadramento */
+.fd{display:flex;flex-direction:column;gap:16px;width:300px}
+.fd .ph{width:300px;height:360px;border:1px solid var(--line2)}
+.fd .ph img{object-position:50% 18%}
+.fd b{font-family:var(--f-disp);font-size:28px;font-weight:600}
+.fd span.r{font-family:var(--f-mono);font-size:19px;letter-spacing:.1em;color:var(--or2)}
+
+/* parede 3D de médicos */
+.wall{position:absolute;right:-120px;top:-160px;width:1180px;height:1400px;display:flex;gap:24px;
+  transform:perspective(1800px) rotateX(16deg) rotateY(-24deg) rotateZ(5deg);transform-origin:60% 40%;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 18%,#000 82%,transparent),linear-gradient(90deg,transparent,#000 22%);mask-image:linear-gradient(180deg,transparent,#000 18%,#000 82%,transparent)}
+.wall .cl{display:flex;flex-direction:column;gap:24px;animation:wup 34s linear infinite}
+.wall .cl:nth-child(2){animation-duration:42s;animation-direction:reverse}
+.wall .cl:nth-child(3){animation-duration:30s}
+.wall .cl:nth-child(4){animation-duration:46s;animation-direction:reverse}
+.wall img{width:250px;height:250px;object-fit:cover;border-radius:26px;border:1px solid var(--line2);box-shadow:0 30px 60px -30px rgba(0,0,0,.9)}
+@keyframes wup{to{transform:translateY(-50%)}}
+
+/* colunas de prints rolando */
+.vshot{position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--line2);background:#fff;box-shadow:0 40px 90px -40px rgba(31,239,73,.45)}
+.vshot img{width:100%;display:block}
+.on .vshot img{animation:vroll var(--d,18s) ease-in-out 1s infinite alternate}
+@keyframes vroll{to{transform:translateY(calc(-100% + var(--vh,760px)))}}
+.fan{display:flex;justify-content:center;align-items:center}
+.fan>*{transition:transform 1.2s var(--ease)}
+
+/* plataforma da cadeira */
+.ring{position:absolute;border-radius:50%;border:1px solid rgba(106,87,255,.35)}
+.on .ring.r1{animation:spinr 22s linear infinite}.on .ring.r2{animation:spinr 34s linear infinite reverse}
+@keyframes spinr{to{transform:rotate(360deg)}}
+.chip{position:absolute;padding:16px 26px;border-radius:999px;font-family:var(--f-disp);font-size:30px;font-weight:600;white-space:nowrap}
+
+/* risco em "milagre" */
+.strike{position:relative;display:inline-block}
+.strike::after{content:"";position:absolute;left:-2%;right:-2%;top:54%;height:12px;background:#FAFAFA;border-radius:6px;transform:scaleX(0);transform-origin:left;transition:transform .8s var(--ease) 1.1s}
+.on .strike::after{transform:scaleX(1)}
+.print .strike::after{transform:scaleX(1)}
+
+/* barra C.A.F. */
+.tl{position:relative;height:84px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);overflow:hidden}
+.tl .fill{position:absolute;inset:0;border-radius:999px;background:repeating-linear-gradient(90deg,rgba(106,87,255,.9) 0 22px,rgba(31,239,73,.5) 22px 44px);transform:scaleX(0);transform-origin:left;transition:transform 2.4s var(--ease) .6s}
+.on .tl .fill{transform:scaleX(1)}
+.print .tl .fill{transform:scaleX(1)}
+
+/* slide de plano */
+.plan-ph{position:relative;border-radius:30px;overflow:hidden;border:1px solid var(--line2)}
+.plan-ph img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
+.plan-ph .ov{position:absolute;left:0;right:0;bottom:0;padding:120px 36px 34px;background:linear-gradient(180deg,transparent,rgba(7,6,5,.92));display:flex;flex-direction:column;gap:6px;z-index:2}
+.cmp{flex:1;display:flex;flex-direction:column;border-radius:30px;overflow:hidden;position:relative;isolation:isolate}
+.cmp .top{height:330px;position:relative}
+.cmp .top img{width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.cmp .top::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,var(--cbg))}
+.cmp .bd{flex:1;padding:8px 44px 40px;display:flex;flex-direction:column;gap:12px;background:var(--cbg)}
+.cmp.nrm{--cbg:#131313;border:1px solid var(--line2)}
+.cmp.pro{--cbg:#0E2A16}
+.cmp.pro .bd{background:linear-gradient(180deg,#0E2A16,#081A0D)}
+.cmp.pro::before{content:"";position:absolute;inset:-2px;border-radius:32px;z-index:-1;background:conic-gradient(from var(--ang,0deg),transparent 0 70%,#B9FFC9 80%,#fff 84%,transparent 90%);animation:spin 4s linear infinite}
+.big{font-family:var(--f-disp);font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.items.two{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px}
+
+/* modo impressão (gera o PDF) */
+body.print{overflow:visible;height:auto;padding:0;background:var(--bg)}
+.print #fx,.print .aura,.print .gridbg,.print .ctl{display:none}
+.print #stage{position:static;transform:none!important;width:1920px;height:auto}
+.print .slide{position:relative;visibility:visible;opacity:1;filter:none;transform:none;width:1920px;height:1080px;overflow:hidden;break-after:page;
+  background:radial-gradient(40% 40% at 78% 18%,rgba(31,239,73,.26),transparent 70%),var(--bg)}
+.print .slide.solid{background:linear-gradient(120deg,#6A57FF 0%,#4D8DFF 45%,#1FEF49 100%)}
+.print *,.print *::before,.print *::after{animation:none!important;transition:none!important}
+.print [data-a]{opacity:1;transform:none;filter:none;clip-path:none}
+.print .ecg path{stroke-dashoffset:0}.print .ecg .dot{opacity:1;offset-distance:100%}
+.print .chat .m,.print .tb tr{opacity:1;transform:none}.print .chat .typing{display:none}
+.print .scan{display:none}
+.print .hl{background:none;color:var(--or2);-webkit-text-fill-color:var(--or2)}
+@page{size:1920px 1080px;margin:0}
+
+
+
+
+/* ajustes v4 */
+.slide{overflow:hidden}
+.fimg{position:relative;width:300px;height:366px}
+.fd{width:320px}.fd .fimg{width:320px;height:470px}
+.fimg::before{content:"";position:absolute;left:8%;right:8%;bottom:4%;height:70%;border-radius:50%;background:radial-gradient(closest-side,rgba(31,239,73,.38),transparent);filter:blur(10px)}
+.fimg img{position:relative;width:100%;height:100%;object-fit:cover;object-position:50% 8%;
+  -webkit-mask-image:linear-gradient(180deg,#000 70%,transparent 98%);mask-image:linear-gradient(180deg,#000 70%,transparent 98%)}
+.fd{gap:10px}
+
+/* fotos que se fundem com o fundo */
+.soft,.softr{border:0!important;border-radius:0!important;-webkit-mask-composite:source-in;mask-composite:intersect}
+.soft{-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent),linear-gradient(180deg,transparent,#000 14%,#000 82%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent),linear-gradient(180deg,transparent,#000 14%,#000 82%,transparent)}
+.softr{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 52%,transparent 96%),linear-gradient(180deg,transparent,#000 12%,#000 86%,transparent);
+  mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 52%,transparent 96%),linear-gradient(180deg,transparent,#000 12%,#000 86%,transparent)}
+.soft .corners,.softr .corners,.soft::after{display:none}
+.plan-ph{border:0;border-radius:0;-webkit-mask-composite:source-in;mask-composite:intersect;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 88%,transparent),linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 18%,#000 88%,transparent),linear-gradient(180deg,transparent,#000 10%,#000 90%,transparent)}
+.plan-ph .corners{display:none}
+.plan-ph .ov{padding-left:70px;padding-bottom:60px}
+
+/* Salvia */
+.salv{border-color:rgba(167,107,255,.45)!important;box-shadow:0 0 90px -30px rgba(124,58,237,.7),inset 0 1px 0 rgba(255,255,255,.07)!important;
+  background:linear-gradient(135deg,rgba(124,58,237,.16),rgba(255,240,228,.03))!important}
+
+/* Protagonista: vidro escuro com neon laranja */
+.cmp.pro{--cbg:#0B0F0C;border:1px solid rgba(106,87,255,.55);box-shadow:0 0 70px -12px rgba(31,239,73,.65),inset 0 0 60px rgba(31,239,73,.12)}
+.cmp.pro .bd{position:relative;overflow:hidden;
+  background:radial-gradient(120% 70% at 50% 115%,rgba(31,239,73,.55),transparent 62%),
+             repeating-linear-gradient(0deg,rgba(106,87,255,.07) 0 1px,transparent 1px 34px),
+             repeating-linear-gradient(90deg,rgba(106,87,255,.07) 0 1px,transparent 1px 34px),#0B0F0C}
+.cmp.pro .bd::after{content:"";position:absolute;top:-40%;bottom:-40%;width:38%;left:-60%;transform:skewX(-18deg);
+  background:linear-gradient(90deg,transparent,rgba(255,214,186,.16),transparent);animation:sweep 5s ease-in-out 1.4s infinite}
+@keyframes sweep{0%{left:-60%}55%,100%{left:130%}}
+.cmp.pro .bd>*{position:relative;z-index:1}
+.cmp.pro .top::after{background:linear-gradient(180deg,transparent 25%,rgba(17,9,6,.4) 60%,#0B0F0C)}
+.cmp.pro .top img{filter:saturate(.9) contrast(1.05)}
+.cmp.pro::before{opacity:1}
+.cmp.nrm{background:#131313}
+.badge{display:inline-flex;align-items:center;gap:10px;width:fit-content;margin-top:6px;padding:9px 16px;border-radius:999px;font-family:var(--f-mono);font-size:19px;font-weight:700;letter-spacing:.2em;
+  color:#C9FFD6;background:rgba(31,239,73,.18);border:1px solid rgba(106,87,255,.65);box-shadow:0 0 24px rgba(31,239,73,.45),inset 0 0 12px rgba(31,239,73,.25)}
+.neon{background:linear-gradient(100deg,#E6FFEC 0%,#8C7BFF 35%,#6A57FF 65%,#1FEF49 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 22px rgba(31,239,73,.55))}
+.pc.pro{background:radial-gradient(120% 90% at 50% 120%,rgba(31,239,73,.5),transparent 65%),#0B0F0C;border:1px solid rgba(106,87,255,.55);box-shadow:0 0 50px -10px rgba(31,239,73,.6)}
+.pc.pro::after{inset:1px;border-radius:21px;background:radial-gradient(120% 90% at 50% 120%,rgba(31,239,73,.5),transparent 65%),#0B0F0C}
+.pc.pro .s{color:#C9FFD6}
+.print .neon{background:none;color:#8C7BFF;-webkit-text-fill-color:#8C7BFF;filter:none}
+.print .cmp.pro .bd::after{display:none}
+
+/* Argos */
+.hud .brand{display:flex;align-items:center;gap:14px}
+.hud .brand img{height:42px;width:auto}
+.hud .brand b{font-family:var(--f-disp);font-size:26px;font-weight:800;letter-spacing:.18em;color:var(--fg)}
+.hud .brand span{font-family:var(--f-mono);font-size:15px;letter-spacing:.2em;color:var(--mute);border-left:1px solid var(--line2);padding-left:14px}
+.solidmode .hud .brand b,.onsolid .brand b{color:#06170B}
+.solidmode .hud .brand span{color:#06170B;border-color:rgba(6,23,11,.3)}
+.onsolid .meta,.onsolid .meta b,.onsolid .live{color:#06170B!important}
+.t1,.t2,.t3{font-stretch:105%}
+.chip2{font-family:var(--f-disp);font-size:30px;font-weight:600;padding:16px 26px;border-radius:999px;border:1px solid rgba(31,239,73,.4);background:rgba(31,239,73,.08);color:var(--fg)}
+.chip2.big2{font-size:40px;padding:20px 34px}
+.paca{font-family:var(--f-mono);font-size:22px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#06170B;background:linear-gradient(100deg,#8C7BFF,#1FEF49);padding:10px 18px;border-radius:999px;width:fit-content}
+.cyc{position:absolute;transform:translate(-50%,-50%);font-family:var(--f-disp);font-size:28px;font-weight:700;padding:14px 22px;border-radius:999px;background:rgba(18,18,18,.92);border:1px solid rgba(106,87,255,.55);white-space:nowrap;box-shadow:0 0 30px -6px rgba(106,87,255,.6)}
+.cyc.first{background:linear-gradient(100deg,#6A57FF,#1FEF49);color:#06170B;border:0}
+.strike2{position:relative;display:inline-block;color:var(--mute)}
+.strike2::after{content:"";position:absolute;left:-1%;right:-1%;top:52%;height:10px;border-radius:6px;background:linear-gradient(100deg,#6A57FF,#1FEF49);transform:scaleX(0);transform-origin:left;transition:transform .9s var(--ease) 1s}
+.on .strike2::after,.print .strike2::after{transform:scaleX(1)}
+.node.end{background:linear-gradient(120deg,#6A57FF,#1FEF49)}
+.node.end .n,.node.end b{color:#06170B}
+.wire{background:repeating-linear-gradient(90deg,rgba(31,239,73,.9) 0 14px,transparent 14px 28px)}
+</style>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="aura" id="aura" aria-hidden="true"></div>
+<div class="gridbg" aria-hidden="true"></div>
+
+<main id="stage">
+<div class="hud" id="hud"><div class="brand"><img src="img/argos-mark.png" alt=""><b>ARGOS</b><span>MARKETING · VENDAS · TECNOLOGIA</span></div><div class="meta"><span class="live"><i></i><span id="hsec">Abertura</span></span><span><b id="hnum">01</b> / <span id="htot">40</span></span></div></div>
+<div class="bar" id="bar"></div>
+</main>
+
+<nav class="ctl" aria-label="Navegação dos slides">
+  <button id="bPrev" type="button" aria-label="Slide anterior"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button id="bNext" type="button" aria-label="Próximo slide"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button id="bFull" type="button" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</nav>
+
+<script>
+(function(){
+const PRINT=/[?&]print/.test(location.search);
+if(PRINT) document.body.classList.add('print');
+const I=n=>`img/${n}.webp`;
+const OUT=[];
+const S=(sec,glow,inner,extra='',cls='')=>OUT.push(`<section class="slide ${cls}" data-sec="${sec}" data-glow="${glow}" ${extra}>${inner}</section>`);
+const EB=(t,a=1)=>`<p class="eb"${a?' data-a':''}>${t}</p>`;
+const LIST=(arr,big)=>`<div class="col" style="gap:0" data-a>${arr.map((t,i)=>`<div class="row" style="gap:28px;align-items:center;padding:${big?24:20}px 0;border-top:1px solid var(--line)${i===arr.length-1?';border-bottom:1px solid var(--line)':''}"><span class="mono or" style="font-size:20px;width:56px">0${i+1}</span><p style="font-size:${big?40:34}px">${t}</p></div>`).join('')}</div>`;
+const CHIPS=(arr)=>`<div class="row" style="gap:14px;flex-wrap:wrap" data-a>${arr.map(t=>`<span class="chip2">${t}</span>`).join('')}</div>`;
+const STATE=(eb,big,sub)=>`<div class="col" style="height:100%;justify-content:center;gap:36px">${EB(eb)}<h2 class="t1" data-a style="font-size:150px;line-height:.96;max-width:1600px">${big}</h2>${sub?`<p class="lead" data-a style="font-size:40px;max-width:1300px">${sub}</p>`:''}</div>`;
+
+/* 01 · capa */
+S('Abertura','70,20',`<div class="row" style="height:100%;align-items:center;gap:90px">
+ <div class="col" style="flex:1;gap:34px">
+  ${EB('Bem-vindo à')}
+  <h1 class="t1" data-a style="font-size:230px;letter-spacing:-.04em;font-stretch:115%">ARGOS</h1>
+  <p class="lead" data-a style="font-size:46px;color:var(--fg);max-width:980px">Marketing, vendas e tecnologia para gerar <span class="hl">clientes todos os dias,</span> com previsibilidade.</p>
+ </div>
+ <div data-a="scale" style="position:relative;width:560px;height:620px;display:grid;place-items:center">
+  <div class="ring r1" style="inset:0;border-style:dashed"></div><div class="ring r2" style="inset:90px"></div>
+  <div style="position:absolute;inset:120px;border-radius:50%;background:radial-gradient(circle,rgba(106,87,255,.4),rgba(31,239,73,.12) 55%,transparent 72%)"></div>
+  <img src="img/argos-mark.png" alt="Marca Argos" style="position:relative;height:440px;width:auto">
+ </div>
+</div><div class="ecg" style="bottom:28px;height:150px" data-ecg></div>`);
+
+/* 02 · quem somos */
+S('Quem somos','20,80',`<div class="col" style="height:100%;justify-content:space-between">
+ <div class="col" style="gap:26px">${EB('Quem somos')}<h2 class="t2" data-a style="font-size:100px">Nós somos a <span class="hl">Argos.</span></h2>
+ <p class="lead" data-a style="max-width:1150px">Uma operação de <b>marketing, vendas e tecnologia</b> que transforma investimento em anúncio em faturamento.</p></div>
+ <div class="row" style="gap:28px">
+  <div class="glass col" style="flex:1;padding:44px 52px;gap:8px" data-a><span class="tag hot" style="margin-bottom:8px">Temos mais de</span><p class="t1" style="font-size:150px"><span class="hl">+<span data-count="106">106</span></span></p><p class="lead" style="color:var(--fg)">clientes ativos</p></div>
+  <div class="glass col" style="flex:1;padding:44px 52px;gap:8px" data-a><span class="tag hot" style="margin-bottom:8px">Já geramos mais de</span><p class="t1" style="font-size:130px;white-space:nowrap"><span class="hl">+R$ <span data-count="50">50</span> mi</span></p><p class="lead" style="color:var(--fg)">em vendas através de anúncios</p></div>
+ </div></div>`);
+
+/* 03–07 · o problema, em etapas */
+const PROB=[['custo/cliente = ?','Quanto custa conquistar um cliente'],['custo/lead = ?','Quanto custa cada contato qualificado'],['rastreamento: off','De onde veio cada venda']];
+const probTitle=big=>`<h2 class="t2" ${big?'data-a style="font-size:110px;max-width:1500px"':'style="max-width:1500px"'}>O marketing da maioria das empresas é feito no <span class="hl">achismo…</span></h2>`;
+S('O problema','50,30',`<div class="col" style="height:100%;justify-content:center;gap:30px">${EB('O problema')}${probTitle(true)}</div>`);
+for(let k=1;k<=PROB.length;k++){
+ S('O problema','50,30',`<div class="col" style="height:100%;justify-content:space-between">
+  <div class="col" style="gap:26px">${EB('O problema',0)}${probTitle(false)}</div>
+  <div class="col" style="gap:20px"><span class="mono" style="font-size:21px;color:var(--mute)">SEM CONHECIMENTO DE:</span>
+  <div class="row" style="gap:22px">${PROB.map(([c,t],i)=>i<k?`<div class="glass col" style="flex:1;padding:36px;gap:22px;${i===k-1?'border-color:rgba(31,239,73,.55);box-shadow:0 0 80px -20px rgba(31,239,73,.4)':''}"${i===k-1?' data-a':''}><span class="mono or" style="font-size:22px">${c}</span><p style="font-size:32px;line-height:1.3">${t}</p></div>`:`<div class="col" style="flex:1;padding:36px;border:1px dashed var(--line2);border-radius:28px;justify-content:center"><span class="mono" style="font-size:20px;color:var(--dim)">aguardando…</span></div>`).join('')}</div></div>
+ </div>`);
+}
+S('O problema','50,30',`<div class="col" style="height:100%;justify-content:space-between">
+ <div class="col" style="gap:26px">${EB('O problema',0)}${probTitle(false)}</div>
+ <p class="t2" data-a style="font-size:64px;border-left:4px solid var(--or);padding-left:36px">Estratégias jogadas ao vento, <span class="hl">sem análise e sem resultado.</span></p>
+</div>`);
+
+/* 08 · imagine */
+const IMG=['Não ter retorno sobre o investimento','Estresse com a falta de resultado','Perder dinheiro','Perder tempo','Perder autoridade no mercado'];
+S('O problema','15,25',`<div class="row" style="height:100%;gap:100px;align-items:center"><div class="col" style="width:620px;gap:28px">${EB('Agora imagine')}<h2 class="t2" data-a>Imagine investir em <span class="hl">diversas agências</span> e…</h2></div>
+ <div class="col" style="flex:1">${IMG.map((t,i)=>`<div class="row" data-a="right" style="gap:30px;align-items:center;padding:24px 0;border-top:1px solid var(--line)${i===IMG.length-1?';border-bottom:1px solid var(--line)':''}"><span class="mono or" style="font-size:22px;width:64px">−0${i+1}</span><p style="font-size:36px">${t}</p></div>`).join('')}</div></div>`);
+
+/* 09 · clientes */
+S('Clientes','50,40',`<div class="col" style="height:100%;justify-content:space-between">
+ <div class="col" style="gap:26px">${EB('Clientes')}<h2 class="t2" data-a style="font-size:96px">Quem já cresce <span class="hl">com a Argos</span></h2></div>
+ <div class="row" style="gap:28px">${['Ru','Locke'].map(n=>`<div class="glass col" data-a style="flex:1;padding:56px;gap:18px;min-height:360px;justify-content:flex-end"><span class="tag hot">Cliente Argos</span><b class="t1" style="font-size:150px">${n}</b></div>`).join('')}</div>
+</div>`);
+
+/* 10–11 · o que entregamos */
+S('O que fazemos','70,40',`<div class="col" style="height:100%;gap:56px;justify-content:center">
+ <div class="col" style="gap:24px">${EB('O que fazemos')}<h2 class="t2" data-a style="font-size:92px">Três frentes trabalhando <span class="hl">juntas.</span></h2></div>
+ <div class="flow" style="grid-template-columns:repeat(3,1fr)"><div class="wire"></div>${[['Tráfego pago','Anúncios no Google e no Meta para quem já procura o que você vende.'],['Social media','Estratégia, roteiros, design e gestão das redes, toda semana.'],['Filmmaker','Ajudamos a contratar e treinamos o filmmaker da sua empresa.']].map(([t,d],i)=>`<div class="glass node${i===2?' end':''}" data-a><span class="n">0${i+1}</span><b class="t3">${t}</b><p class="sm"${i===2?' style="color:#06170B"':''}>${d}</p></div>`).join('')}</div>
+</div>`);
+S('O que fazemos','25,40',`<div class="row" style="height:100%;gap:90px;align-items:center">
+ <div class="col" style="flex:1;gap:30px">${EB('Entregável exclusivo')}<h2 class="t2" data-a>Seu filmmaker, <span class="hl">contratado e treinado.</span></h2>
+  <p class="lead" data-a>A captação fica com um profissional da sua empresa. A Argos filtra os candidatos, ajuda na contratação e treina essa pessoa no padrão de conteúdo que vende.</p></div>
+ <div class="col" style="width:680px">${[['Filtro','Perfil, portfólio e teste prático dos candidatos'],['Contratação','Apoio na escolha e na proposta'],['Treinamento','Roteiro, enquadramento, luz e áudio para redes'],['Rotina','Calendário de gravação alinhado ao social media']].map(([a,b],i)=>`<div class="row" data-a="right" style="gap:28px;align-items:baseline;padding:24px 0;border-top:1px solid var(--line)${i===3?';border-bottom:1px solid var(--line)':''}"><span class="mono or" style="font-size:22px;width:56px">0${i+1}</span><div class="col" style="gap:6px"><b style="font-size:34px;font-family:var(--f-disp)">${a}</b><p class="sm">${b}</p></div></div>`).join('')}</div>
+</div>`);
+
+/* 12 · acompanhamento */
+S('Acompanhamento','75,50',`<div class="col" style="height:100%;justify-content:center;gap:36px">${EB('Acompanhamento')}<h2 class="t1" data-a style="font-size:120px;line-height:1;max-width:1500px">Grupo de WhatsApp <span class="hl">individual.</span></h2>
+ <p class="lead" data-a style="max-width:1300px;font-size:38px">O time responde você e a sua equipe de forma personalizada e cria estratégias específicas para o seu negócio. Toda semana, relatório e próximos passos.</p></div>`);
+
+/* 13 · milagre */
+S('Valor','50,50',`<div class="col" style="height:100%;justify-content:center"><h2 class="t1" data-a style="font-size:190px;color:#06170B">Tráfego pago<br>não faz <span class="strike" style="color:#FAFAFA">milagre.</span></h2></div>`,'data-solid','solid');
+
+/* 14 · pergunta */
+S('Valor','50,40',`<div class="col" style="height:100%;justify-content:center;align-items:center;gap:40px;text-align:center"><span class="tag hot" data-a>Pergunta</span><h2 class="t1" data-a style="font-size:120px;max-width:1500px">Uma estrutura assim <span class="hl">faz sentido</span> para o seu negócio?</h2></div>`);
+
+/* 15 · simulador */
+S('Valor','80,20',`<div class="row" style="height:100%;gap:90px;align-items:center">
+ <div class="col" style="flex:1;gap:34px">${EB('Faça a conta')}<h2 class="t2" data-a style="font-size:88px">Quanto está custando <span class="hl">não dominar isso?</span></h2>
+  <p class="lead" data-a style="border-left:3px solid var(--or);padding-left:28px">Se você receber <b>contatos qualificados</b> todos os dias, quanto isso <b>volta</b> para o caixa?</p></div>
+ <div class="glass col" style="width:680px;padding:44px;gap:24px" data-a="scale"><span class="tag hot">Simulador</span>
+  <label class="col" style="gap:10px" for="simP"><span class="mono" style="font-size:19px;color:var(--mute)">NOVOS CLIENTES POR MÊS</span><input class="num" id="simP" type="number" inputmode="numeric" min="0" value="10"></label>
+  <label class="col" style="gap:10px" for="simT"><span class="mono" style="font-size:19px;color:var(--mute)">TICKET MÉDIO (R$)</span><input class="num" id="simT" type="number" inputmode="numeric" min="0" step="100" value="1500"></label>
+  <div class="col" style="gap:6px;padding-top:20px;border-top:1px solid var(--line)"><span class="mono" style="font-size:19px;color:var(--mute)">RETORNO POR MÊS</span><p class="t2" style="font-size:72px"><span class="hl" id="simM">R$ 15.000</span></p><p class="sm" id="simA">R$ 180.000 em 12 meses</p></div>
+ </div></div>`);
+document.addEventListener('input',e=>{if(!/^sim[PT]$/.test(e.target.id))return;const p=+document.getElementById('simP').value||0,t=+document.getElementById('simT').value||0,m=p*t;
+ document.getElementById('simM').textContent='R$ '+m.toLocaleString('pt-BR');document.getElementById('simA').textContent='R$ '+(m*12).toLocaleString('pt-BR')+' em 12 meses'});
+
+/* 16 · valor x preço */
+S('Valor','50,30',`<div class="row" style="height:100%;gap:30px;align-items:stretch;padding-top:40px">
+ <div class="glass col" style="flex:1;padding:60px;justify-content:space-between;border-color:rgba(31,239,73,.5);box-shadow:0 0 140px -30px rgba(31,239,73,.4)" data-a="left"><p class="t1" style="font-size:170px"><span class="hl">Valor</span></p><p class="mono" style="font-size:26px;letter-spacing:.14em">↓ QUANTO VALE</p></div>
+ <div class="col" style="justify-content:center" data-a><span class="t1" style="font-size:110px;color:var(--or)">×</span></div>
+ <div class="glass col" style="flex:1;padding:60px;justify-content:space-between" data-a="right"><p class="t1" style="font-size:170px;color:var(--mute)">Preço</p><p class="mono" style="font-size:26px;letter-spacing:.14em;color:var(--mute)">↓ QUANTO VOCÊ PAGA</p></div></div>`);
+
+/* 17 · custo da equipe */
+const ROLES=[['Gestor de Tráfego',3000],['Social Media',1800],['Designer',2000],['Copywriter',2550],['Analista de Dados',3000],['Gestor de Projetos',2000]];
+const TOT=ROLES.reduce((a,r)=>a+r[1],0);
+S('Investimento','80,40',`<div class="row" style="height:100%;gap:90px;align-items:center">
+ <div class="col" style="width:620px;gap:28px">${EB('A equipe')}<h2 class="t2" data-a>Se você montasse essa equipe <span class="hl">sozinho</span></h2><p class="lead" data-a>Salário mensal de cada profissional, sem encargos.</p></div>
+ <div class="col" style="flex:1;gap:26px"><table class="tb">${ROLES.map((r,i)=>`<tr style="--r:${i}"><td>${r[0]}</td><td>R$ ${r[1].toLocaleString('pt-BR')}</td></tr>`).join('')}</table>
+  <div class="row" data-a style="justify-content:space-between;align-items:baseline;padding-top:10px"><span class="mono" style="font-size:21px;color:var(--mute)">TOTAL POR MÊS</span><span class="big" style="font-size:76px"><span class="hl">R$ <span data-count="${TOT}">${TOT.toLocaleString('pt-BR')}</span></span></span></div></div></div>`);
+
+/* 18–20 · C.A.F. */
+const caf=st=>`<div class="col" style="height:100%;justify-content:space-between">
+ <div class="col" style="gap:24px;align-items:center;text-align:center">${EB('Custos C.A.F.',st===0)}<h2 class="t2" ${st===0?'data-a':''} style="max-width:1400px">Economia comercial, administrativa e <span class="hl">financeira</span></h2></div>
+ <div class="col" style="gap:22px">
+  <div class="row" style="justify-content:space-between;align-items:flex-end;min-height:52px">
+   ${st===2?'<span class="tag hot" data-a style="font-size:20px"><i style="width:10px;height:10px;border-radius:50%;background:var(--or);animation:ping 2s infinite"></i>Desconto repassado no ato da apresentação</span>':'<span></span>'}
+   ${st>=1?`<span class="tag hot" ${st===1?'data-a':''} style="font-size:20px;margin-right:30%">▼ Custos C.A.F.</span>`:''}
+  </div>
+  <div class="tl">${st===2?'<div class="fill"></div><div style="position:absolute;left:0;top:0;bottom:0;width:5%;background:var(--or3);box-shadow:0 0 30px 6px rgba(31,239,73,.7);border-radius:999px 0 0 999px"></div>':''}</div>
+  <div class="row" style="justify-content:space-between"><b class="t3" style="font-size:34px">1 dia</b><span class="mono" style="font-size:20px;color:var(--dim);align-self:center">5 · 10 · 15 · 20 · 25</span><b class="t3" style="font-size:34px">30 dias</b></div>
+ </div>
+ ${st===2?'<p class="lead" data-a style="text-align:center;font-size:38px;color:var(--fg)">Repassamos <span class="hl" style="font-weight:700">100% da nossa economia</span> em forma de desconto pelo poder de decisão.</p>':'<p class="lead" style="text-align:center;font-size:38px;opacity:0">.</p>'}
+</div>`;
+[0,1,2].forEach(s=>S('Investimento','15,70',caf(s)));
+
+/* 21 · plano */
+const ITEMS=['Gestor de Tráfego','Social Media (sem captação)','Designer','Copywriter','Analista de Dados','Gestor de Projetos','*Filmmaker: filtro de contratação e treinamento','Grupo de WhatsApp individual'];
+S('Planos','80,20',`<div class="row" style="height:100%;gap:80px;align-items:center">
+ <div class="col" style="flex:1;gap:24px">${EB('Plano anual')}<h2 class="t1" data-a style="font-size:130px;line-height:.95">ARGOS <span class="hl">360</span></h2>
+  <ul class="items two" data-a>${ITEMS.map(t=>t[0]==='*'?`<li class="k">${t.slice(1)}</li>`:`<li>${t}</li>`).join('')}</ul>
+  <div class="row" data-a style="gap:20px;margin-top:10px"><div class="pc" style="padding:26px 36px"><span class="mono" style="font-size:18px;color:var(--mute)">INVESTIMENTO</span><span class="v" style="font-size:54px">12x R$ 4.000</span><span class="s">R$ 48.000 no total</span></div></div>
+ </div>
+ <div data-a="scale" style="position:relative;width:520px;height:620px;display:grid;place-items:center;flex:none">
+  <div class="ring r1" style="inset:0;border-style:dashed"></div><div class="ring r2" style="inset:80px"></div>
+  <div style="position:absolute;inset:110px;border-radius:50%;background:radial-gradient(circle,rgba(106,87,255,.4),rgba(31,239,73,.12) 55%,transparent 72%)"></div>
+  <img src="img/argos-mark.png" alt="" style="position:relative;height:380px;width:auto"></div>
+</div>`);
+
+/* 22 · condição especial */
+const card=(pro,price,sub)=>`<div class="cmp ${pro?'pro':'nrm'}" data-a="${pro?'right':'left'}" style="justify-content:flex-end"><div class="bd" style="justify-content:flex-end;padding-top:60px">
+ <span class="mono" style="font-size:19px;letter-spacing:.16em;color:${pro?'#D9FFE2':'var(--mute)'}">${pro?'CONDIÇÃO ESPECIAL':'PLANO ANUAL'}</span>
+ <b class="t2" style="font-size:72px">ARGOS 360</b>${pro?'<span class="badge">◆ PROTAGONISTA</span>':''}
+ <span class="big${pro?' neon':''}" style="font-size:86px;margin-top:auto${pro?'':';text-decoration:line-through;text-decoration-thickness:4px;color:var(--mute)'}">${price}</span><span style="font-size:28px;color:${pro?'#D9FFE2':'var(--mute)'}">${sub}</span></div></div>`;
+S('Planos','50,15',`<div class="row" style="height:100%;gap:34px;align-items:stretch">${card(false,'12x R$ 4.000','R$ 48.000 no total')}<div class="col" style="justify-content:center" data-a><span class="mono" style="font-size:24px;color:var(--or2)">VS</span></div>${card(true,'12x R$ 3.500','R$ 42.000 no total')}</div>`);
+
+/* 23 · statement */
+S('Fechamento','50,50',`<div class="col" style="height:100%;justify-content:center;gap:40px"><h2 class="t1" data-a style="font-size:130px;line-height:.95;color:#06170B">Você não precisa de mais uma agência.</h2>
+ <p class="t1" data-a style="font-size:84px;line-height:1;color:#FAFAFA">Precisa de uma estrutura de crescimento.</p></div>`,'data-solid','solid');
+
+/* 24 · fechamento */
+S('Fechamento','70,30',`<div class="row" style="height:100%;align-items:center;gap:80px">
+ <div class="col" style="flex:1;gap:34px"><h2 class="t1" data-a style="font-size:120px;line-height:1">Vamos crescer <span class="hl">juntos?</span></h2>
+  <p class="lead" data-a style="font-size:40px;color:var(--fg);max-width:1000px">Argos. Marketing, vendas e tecnologia.</p></div>
+ <img src="img/argos-mark.png" alt="Marca Argos" data-a="scale" style="height:520px;width:auto"></div><div class="ecg" style="bottom:28px;height:150px" data-ecg></div>`);
+
+/* ---------- montagem ---------- */
+const stage=document.getElementById('stage');
+stage.insertAdjacentHTML('afterbegin',OUT.join(''));
+const ECG='M0 120 L300 120 L340 120 L360 92 L384 150 L412 20 L440 160 L462 120 L700 120 L740 120 L760 96 L782 142 L808 40 L834 150 L856 120 L1040 118 C1260 112 1380 96 1500 74 C1640 50 1760 26 1920 8';
+const FLAT='M0 110 C200 100 400 70 560 40 L620 30 L660 30 L690 60 L705 20 L720 120 L740 80 L760 120 L1920 120';
+document.querySelectorAll('[data-ecg]').forEach(el=>{
+ const d=el.dataset.ecg==='flat'?FLAT:ECG;
+ el.innerHTML=`<svg viewBox="0 0 1920 160" width="1920" height="160" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="eg" x1="0" x2="1"><stop offset="0" stop-color="#6A57FF" stop-opacity=".25"/><stop offset=".5" stop-color="#6A57FF"/><stop offset="1" stop-color="#1FEF49"/></linearGradient></defs><path d="${d}" pathLength="1" stroke="rgba(255,255,255,.07)" style="stroke-dashoffset:0"/><path class="draw" d="${d}" pathLength="1" stroke="url(#eg)"/></svg><span class="dot" style="offset-path:path('${d}')"></span>`;
+ el.style.height='160px';
+});
+const slides=[...stage.querySelectorAll('.slide')];
+slides.forEach(s=>[...s.querySelectorAll('[data-a]')].forEach((e,i)=>e.style.setProperty('--i',i)));
+document.getElementById('htot').textContent=slides.length;
+const fmt=n=>n.toLocaleString('pt-BR');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function counters(s,instant){s.querySelectorAll('[data-count]').forEach(el=>{const to=+el.dataset.count;if(instant||PRINT||RM){el.textContent=fmt(to);return}const t0=performance.now()+500,d=1600;(function f(t){const k=Math.min(1,Math.max(0,(t-t0)/d));el.textContent=fmt(Math.round(to*(1-Math.pow(1-k,4))));if(k<1)requestAnimationFrame(f)})(t0)})}
+const aura=document.getElementById('aura');
+let cur=-1;
+function go(n){
+ n=Math.max(0,Math.min(slides.length-1,n));if(n===cur)return;
+ if(cur>=0)slides[cur].classList.remove('on');
+ cur=n;const s=slides[n];void s.offsetWidth;s.classList.add('on');
+ const g=(s.dataset.glow||'75,20').split(',');aura.style.setProperty('--gx',g[0]+'%');aura.style.setProperty('--gy',g[1]+'%');
+ document.getElementById('hnum').textContent=String(n+1).padStart(2,'0');
+ document.getElementById('hsec').textContent=s.dataset.sec||'';
+ document.getElementById('bar').style.width=((n+1)/slides.length*100)+'%';
+ stage.classList.toggle('solidmode',s.hasAttribute('data-solid'));
+ counters(s);
+ try{history.replaceState(null,'','#'+(n+1))}catch(e){}
+}
+function fit(){const sc=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(-50%,-50%) scale(${sc})`}
+if(PRINT){
+ slides.forEach(s=>{s.classList.add('on');counters(s,true)});
+ document.getElementById('hud').remove();document.getElementById('bar').remove();
+ slides.forEach((s,i)=>{const h=document.createElement('div');h.className='hud';h.innerHTML=`<div class="brand"><img src="img/argos-mark.png" alt=""><b>ARGOS</b></div><div class="meta"><span class="live"><i></i>${s.dataset.sec||''}</span><span><b>${String(i+1).padStart(2,'0')}</b> / ${slides.length}</span></div>`;
+  if(s.hasAttribute('data-solid'))h.classList.add('onsolid');s.appendChild(h)});
+ return;
+}
+fit();addEventListener('resize',fit);
+const start=parseInt((location.hash||'').slice(1),10);go(isFinite(start)&&start>0?start-1:0);
+addEventListener('keydown',e=>{
+ if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();go(cur+1)}
+ else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();go(cur-1)}
+ else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1);
+ else if(e.key==='f'||e.key==='F')full();
+});
+stage.addEventListener('click',e=>{if(e.target.closest('input,button,a,label'))return;const r=stage.getBoundingClientRect();(e.clientX-r.left)/r.width<.3?go(cur-1):go(cur+1)});
+let tx=null;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>50)go(cur+(dx<0?1:-1));tx=null},{passive:true});
+document.getElementById('bPrev').onclick=()=>go(cur-1);
+document.getElementById('bNext').onclick=()=>go(cur+1);
+function full(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
+document.getElementById('bFull').onclick=full;
+const cv=document.getElementById('fx'),cx=cv.getContext('2d');
+let W,H,pts=[];const DPR=Math.min(1.5,devicePixelRatio||1);
+function rs(){W=cv.width=innerWidth*DPR;H=cv.height=innerHeight*DPR;const n=Math.round(Math.min(110,innerWidth*innerHeight/14000));pts=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.25*DPR,vy:(Math.random()-.5)*.25*DPR,r:(Math.random()*1.4+.4)*DPR,o:Math.random()}))}
+rs();addEventListener('resize',rs);
+function draw(){cx.clearRect(0,0,W,H);const L=140*DPR;
+ for(let i=0;i<pts.length;i++){const a=pts[i];a.x+=a.vx;a.y+=a.vy;if(a.x<0||a.x>W)a.vx*=-1;if(a.y<0||a.y>H)a.vy*=-1;
+  for(let j=i+1;j<pts.length;j++){const b=pts[j],dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy);if(d<L){cx.strokeStyle=`rgba(106,87,255,${(1-d/L)*.18})`;cx.lineWidth=DPR*.7;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}}
+  cx.fillStyle=a.o<.15?'rgba(31,239,73,.9)':a.o<.3?'rgba(106,87,255,.9)':'rgba(255,255,255,.3)';cx.beginPath();cx.arc(a.x,a.y,a.r,0,7);cx.fill()}
+ if(!RM&&!document.hidden)requestAnimationFrame(draw)}
+draw();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!RM)draw()});
+})();
+</script>
+
+</html>
